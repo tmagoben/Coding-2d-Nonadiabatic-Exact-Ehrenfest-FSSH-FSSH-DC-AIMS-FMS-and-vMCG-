@@ -232,6 +232,8 @@ def build_molecular_tdvp_snapshot_v301(
 
     The stationary provider must remain unchanged after grid assembly. Stored
     point fingerprints are rechecked before evaluating the tangent basis.
+    A prepared analytic bridge may instead verify a sealed stationary grid
+    and supply the field and Jacobian together for the straight path.
     The tangent solve and its null-space gates are inherited
     from v0.29.3. An optional Boolean mask removes dormant shape columns while
     retaining all coefficient columns; velocity is in active-parameter order.
@@ -243,6 +245,23 @@ def build_molecular_tdvp_snapshot_v301(
         raise ValueError("Hamiltonian and molecular bridge fingerprints disagree")
     if not np.isfinite(relative_step) or relative_step <= 0:
         raise ValueError("relative_step must be finite and positive")
+    prepared = getattr(bridge, "prepared_tdvp_inputs", None)
+    if prepared is not None and path_factory is straight_path_v293:
+        connection, psi, jacobian = prepared(state, hamiltonian, active_shape_mask)
+    else:
+        connection, psi, jacobian = _pointwise_inputs(
+            state, bridge, hamiltonian, path_factory, active_shape_mask,
+        )
+    hpsi = hamiltonian.apply(psi)
+    snapshot = build_tdvp_snapshot_v293(
+        state, connection, hamiltonian.quadrature, hpsi,
+        path_factory=path_factory, relative_step=relative_step, active_shape_mask=active_shape_mask,
+        jacobian=jacobian,
+    )
+    return MolecularTDVPEvaluationV301(psi, hpsi, snapshot, hamiltonian.fingerprint)
+
+
+def _pointwise_inputs(state, bridge, hamiltonian, path_factory, active_shape_mask):
     for point, expected in zip(hamiltonian.quadrature.points, hamiltonian.point_fingerprints):
         observed = _hash_v300({
             "provider_fingerprint": bridge.provider_fingerprint,
@@ -266,12 +285,6 @@ def build_molecular_tdvp_snapshot_v301(
     psi = evaluate_curved_state_v293(
         state, connection, quadrature, path_factory=path_factory,
     )
-    hpsi = hamiltonian.apply(psi)
     jacobian = bridge.parameter_jacobian(state, connection, quadrature,
                                         path_factory=path_factory, active_shape_mask=active_shape_mask)
-    snapshot = build_tdvp_snapshot_v293(
-        state, connection, quadrature, hpsi,
-        path_factory=path_factory, relative_step=relative_step, active_shape_mask=active_shape_mask,
-        jacobian=jacobian,
-    )
-    return MolecularTDVPEvaluationV301(psi, hpsi, snapshot, hamiltonian.fingerprint)
+    return connection, psi, jacobian
