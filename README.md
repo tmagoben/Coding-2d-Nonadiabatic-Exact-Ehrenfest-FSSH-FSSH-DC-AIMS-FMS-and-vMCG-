@@ -2,13 +2,16 @@
 
 **Current release: v0.27.0 — rotation-covariant full-correlated-width Gaussian TDVP.**
 
-**Current development: v0.30.7 — adaptive SOC convergence at fixed physical
-checkpoints.** A two-initial-condition, two-gauge campaign checks unseeded newborn
-growth, shape activation, second-order timestep refinement, physical gauge
-agreement, and separate activation-check cadence sensitivity. An independently
-validated analytic tangent supports the bounded four-state fixture. Spatial
-convergence, larger adaptive SOC bases and dataset certification remain pending.
-See [the v0.30.7 convergence contract and limits](V307_ADAPTIVE_SOC_CONVERGENCE.md),
+**Current development: v0.30.8 — spatial refinement and Gaussian packet budgets.**
+The native SOC study varies grid spacing and box size independently, repeating
+birth and activation decisions in both electronic gauges. The displaced initial
+condition changes its selected child on the finest small-box grid, so that
+comparison cannot measure spatial order alone. A separate fixed-geometry study
+selects 1, 2, 4 and 8 packets using the initial Hamiltonian action and audits
+single-packet removal against state and action errors.
+
+See [the v0.30.8 measurements, reproduction steps and limits](V308_SOC_SPATIAL.md),
+[the v0.30.7 time-refinement study](V307_ADAPTIVE_SOC_CONVERGENCE.md),
 [the v0.30.6 lifecycle contract](V306_ADAPTIVE_PROPAGATION.md),
 [the v0.30.5 admission and export contract](V305_MOLECULAR_ADMISSION.md),
 [the v0.30.4 complex-tangent correction](V304_MOLECULAR_SPAWNING.md),

@@ -44,8 +44,10 @@ class PolylinePathV293:
         v=self.vertices
         if v.ndim!=2 or v.shape[0]<2 or v.shape[1]<1 or not np.all(np.isfinite(v)):
             raise ValueError("path vertices must have shape (n>=2,ndim) and be finite")
-        constant_path = len(v) == 2 and np.array_equal(v[0], v[1])
-        if not constant_path and any(np.linalg.norm(v[i+1]-v[i]) <= 1e-15 for i in range(len(v)-1)):
+        # A straight section can end one ULP from a grid node. Transport
+        # its actual displacement; only identical endpoints give identity.
+        # Keep rejecting degenerate intermediate legs of a polyline.
+        if len(v) > 2 and any(np.linalg.norm(v[i+1]-v[i]) <= 1e-15 for i in range(len(v)-1)):
             raise ValueError("path contains a zero-length segment")
         return self
     def reversed(self):

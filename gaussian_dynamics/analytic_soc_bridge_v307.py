@@ -95,6 +95,9 @@ class AnalyticSOCFrameBridgeV307(MolecularFrameBridgeV300):
         if state.ndim != 1 or state.nstate != 4:
             raise ValueError("analytic SOC tangent requires a one-dimensional four-state spinor")
         phi = coefficient_basis_v293(state, connection, quadrature, path_factory=path_factory)
+        return self._jacobian_from_basis(state, quadrature, phi, active_shape_mask)
+
+    def _jacobian_from_basis(self, state, quadrature, phi, active_shape_mask):
         weight = np.repeat(np.sqrt(quadrature.weights), state.nstate)
         coefficients = phi.reshape(quadrature.npoint*state.nstate, -1)
         blocks = [coefficients, 1j*coefficients]
