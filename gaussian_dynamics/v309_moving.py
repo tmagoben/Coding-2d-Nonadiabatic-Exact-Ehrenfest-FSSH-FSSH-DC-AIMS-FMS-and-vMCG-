@@ -57,6 +57,10 @@ def _append(state, child):
 
 
 def _grow(state, bridge, mask, used):
+    return _grow_from_candidates(state, bridge, mask, _dictionary(state, used))
+
+
+def _grow_from_candidates(state, bridge, mask, candidates):
     """Rank whole, unseeded spinor blocks against the current active tangent."""
     grid = bridge.grid
     base = build_molecular_tdvp_snapshot_v301(state, bridge, grid, active_shape_mask=mask)
@@ -65,7 +69,7 @@ def _grow(state, bridge, mask, used):
     obs = _observables(base, grid.quadrature)
     old_defect = np.linalg.norm(base.snapshot.residual_weighted)**2
     trials, choices = [], []
-    for slot, child in _dictionary(state, used):
+    for slot, child in candidates:
         trial = _append(state, child)
         row = dict(slot=slot, reason="metric_rejected")
         trials.append(row)

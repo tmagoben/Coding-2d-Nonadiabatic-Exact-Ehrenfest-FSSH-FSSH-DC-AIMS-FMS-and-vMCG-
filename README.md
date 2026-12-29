@@ -2,14 +2,15 @@
 
 **Current release: v0.27.0 — rotation-covariant full-correlated-width Gaussian TDVP.**
 
-**Current development is v0.30.9, a moving-basis SOC experiment.**
-Early growth to eight packets reduced the final spinor error against a
-same-grid exponential by about 82% in both initial conditions. Only the
-parent shape moved in those runs. Delaying growth activated the first child
-but left a larger error. Paired removal trials show why small state loss
-alone can be misleading.
+**The v0.30.10 pilot separates packet count, birth timing and shape activation.**
+With seven packets and the same prescribed geometries, earlier growth reduced
+the final spinor error by 73–84% against the same-grid exponential. Adding
+an eighth packet to the early schedule reduced the error by 1–21%. These
+ranges cover two initial conditions and two prescribed sequences on a short
+analytic spin–orbit coupling (SOC) model.
 
-See [the v0.30.9 experiment, measurements and limitations](V309_MOVING_SOC.md),
+See [the v0.30.10 matched comparisons and blocked additions](V310_MATCHED_SOC.md),
+[the v0.30.9 moving-basis experiment and removal trials](V309_MOVING_SOC.md),
 [the v0.30.8 spatial refinement study](V308_SOC_SPATIAL.md),
 [the v0.30.7 time-refinement study](V307_ADAPTIVE_SOC_CONVERGENCE.md),
 [the v0.30.6 lifecycle contract](V306_ADAPTIVE_PROPAGATION.md),
