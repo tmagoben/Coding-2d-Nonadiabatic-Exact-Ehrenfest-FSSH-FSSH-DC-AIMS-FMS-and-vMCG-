@@ -1,0 +1,52 @@
+name: Moving SOC packet budgets
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/moving-soc.yml"
+      - "gaussian_dynamics/**"
+      - "examples/166_recompute_v0309_moving_soc.py"
+      - "results/v0309_moving_soc_evidence.json"
+      - "tests/test_v0309_*.py"
+      - "requirements-pyscf-v270-linux-x86_64-py312.txt"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+jobs:
+  moving-soc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      BLIS_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned scientific runtime
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-pyscf-v270-linux-x86_64-py312.txt
+          python -m pip install -e ".[dev]"
+      - name: Check active midpoint compatibility and moving-basis decisions
+        run: python -m pytest -q tests/test_v0306_*.py tests/test_v0309_*.py
+      - name: Recompute both continuations and replay every trajectory
+        run: >-
+          python examples/166_recompute_v0309_moving_soc.py
+          --output results/ci-v0309.json --trace-directory results/ci-v0309-traces
+      - name: Upload campaign and replay receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moving-soc-replay
+          path: |
+            results/ci-v0309.json
+            results/ci-v0309-traces
