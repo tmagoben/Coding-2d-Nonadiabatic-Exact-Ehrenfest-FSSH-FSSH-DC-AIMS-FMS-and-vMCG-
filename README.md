@@ -2,15 +2,15 @@
 
 **Current release: v0.27.0 — rotation-covariant full-correlated-width Gaussian TDVP.**
 
-**Current development: v0.30.8 — spatial refinement and Gaussian packet budgets.**
-The native SOC study varies grid spacing and box size independently, repeating
-birth and activation decisions in both electronic gauges. The displaced initial
-condition changes its selected child on the finest small-box grid, so that
-comparison cannot measure spatial order alone. A separate fixed-geometry study
-selects 1, 2, 4 and 8 packets using the initial Hamiltonian action and audits
-single-packet removal against state and action errors.
+**Current development is v0.30.9, a moving-basis SOC experiment.**
+Early growth to eight packets reduced the final spinor error against a
+same-grid exponential by about 82% in both initial conditions. Only the
+parent shape moved in those runs. Delaying growth activated the first child
+but left a larger error. Paired removal trials show why small state loss
+alone can be misleading.
 
-See [the v0.30.8 measurements, reproduction steps and limits](V308_SOC_SPATIAL.md),
+See [the v0.30.9 experiment, measurements and limitations](V309_MOVING_SOC.md),
+[the v0.30.8 spatial refinement study](V308_SOC_SPATIAL.md),
 [the v0.30.7 time-refinement study](V307_ADAPTIVE_SOC_CONVERGENCE.md),
 [the v0.30.6 lifecycle contract](V306_ADAPTIVE_PROPAGATION.md),
 [the v0.30.5 admission and export contract](V305_MOLECULAR_ADMISSION.md),

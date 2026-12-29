@@ -45,19 +45,25 @@ class MolecularActiveStepV306:
 
 
 def molecular_active_midpoint_step_v306(state, bridge, hamiltonian, dt, *,
-                                       active_shape_mask=None, settings=MolecularMidpointSettingsV302()):
+                                       active_shape_mask=None, settings=MolecularMidpointSettingsV302(),
+                                       require_full_rank=False):
     """Solve only active parameter equations; no renormalization or topology change."""
     state.validate(require_normalized=False)
     settings.validate()
+    if type(require_full_rank) is not bool:
+        raise ValueError("require_full_rank must be Boolean")
     if isinstance(dt, (bool, np.bool_)) or not np.isfinite(dt) or dt == 0:
         raise ValueError("dt must be finite and nonzero")
     mask = _mask(state, active_shape_mask)
     indices = active_parameter_indices_v293(state, mask)
     start = pack_correlated_parameters_v270(state)
     def evaluate(current):
-        return build_molecular_tdvp_snapshot_v301(
+        result = build_molecular_tdvp_snapshot_v301(
             current, bridge, hamiltonian, relative_step=settings.tangent_step, active_shape_mask=mask,
         )
+        if require_full_rank and result.snapshot.solve_receipt.rank != len(indices):
+            raise TDVPMetricErrorV293("rank loss in active midpoint metric")
+        return result
     initial = evaluate(state)
     trial = start.copy()
     trial[indices] += dt * initial.snapshot.velocity
@@ -96,6 +102,8 @@ def molecular_active_midpoint_step_v306(state, bridge, hamiltonian, dt, *,
         "before_observables": _observables(initial, hamiltonian.quadrature),
         "after_observables": _observables(final, hamiltonian.quadrature), "center_transport_audits": audits,
     }
+    if require_full_rank:
+        receipt["require_full_rank"] = True
     receipt["fingerprint"] = stable_hash_v294(receipt)
     return MolecularActiveStepV306(state, after, receipt)
 
@@ -121,6 +129,7 @@ def replay_active_step_v306(serialized, bridge, hamiltonian):
     result = molecular_active_midpoint_step_v306(
         _state_from_payload(receipt["before"]), bridge, hamiltonian, receipt["dt"],
         active_shape_mask=receipt["active_shape_mask"], settings=MolecularMidpointSettingsV302(**receipt["settings"]),
+        require_full_rank=receipt.get("require_full_rank", False),
     )
     if result.receipt != receipt:
         raise ValueError("active midpoint replay does not reproduce receipt")
@@ -128,7 +137,8 @@ def replay_active_step_v306(serialized, bridge, hamiltonian):
 
 
 def activate_molecular_shapes_v306(state, bridge, hamiltonian, active_shape_mask, *,
-                                  packet_ids=None, settings=CurvedBasisSettingsV292(), tangent_step=2e-6):
+                                  packet_ids=None, settings=CurvedBasisSettingsV292(), tangent_step=2e-6,
+                                  require_full_rank=False):
     """Audit dormant blocks in stable-ID order without modifying the state.
 
     Condition is measured on new shape tangents after projecting out the current
@@ -137,6 +147,8 @@ def activate_molecular_shapes_v306(state, bridge, hamiltonian, active_shape_mask
     """
     state.validate(require_normalized=False)
     settings.validate()
+    if type(require_full_rank) is not bool:
+        raise ValueError("require_full_rank must be Boolean")
     mask = _mask(state, active_shape_mask)
     if isinstance(tangent_step, (bool, np.bool_)) or not np.isfinite(tangent_step) or tangent_step <= 0:
         raise ValueError("tangent_step must be finite and positive")
@@ -150,6 +162,10 @@ def activate_molecular_shapes_v306(state, bridge, hamiltonian, active_shape_mask
         return build_molecular_tdvp_snapshot_v301(state, bridge, hamiltonian,
                                                 relative_step=tangent_step, active_shape_mask=current_mask).snapshot
     base = evaluate(mask) if not np.all(mask) else None
+    if require_full_rank:
+        current = base if base is not None else evaluate(mask)
+        if current.solve_receipt.rank != current.jacobian.shape[1]:
+            raise TDVPMetricErrorV293("rank loss before shape activation")
     trials = []
     for i in sorted(np.flatnonzero(~mask), key=lambda k: ids[k]):
         population = float(np.vdot(state.coefficients[i], state.coefficients[i]).real)
@@ -194,6 +210,8 @@ def activate_molecular_shapes_v306(state, bridge, hamiltonian, active_shape_mask
                    trial_metric_rank=trial.solve_receipt.rank, trial_svd_residual=trial.solve_receipt.residual_relative)
         if rank != len(novel_columns):
             row["reason"] = "incomplete_new_shape_tangent"
+        elif require_full_rank and trial.solve_receipt.rank != len(trial_indices):
+            row["reason"] = "incomplete_active_metric"
         elif condition > settings.inherited.maximum_activation_condition_number:
             row["reason"] = "ill_conditioned_new_shape_tangent"
         elif not np.isfinite(amplification) or amplification > settings.inherited.maximum_activation_velocity_amplification:
@@ -206,5 +224,7 @@ def activate_molecular_shapes_v306(state, bridge, hamiltonian, active_shape_mask
                "hamiltonian_fingerprint": hamiltonian.fingerprint, "bridge_fingerprint": bridge.bridge_fingerprint,
                "settings": asdict(settings), "tangent_step": float(tangent_step), "packet_ids": list(ids),
                "mask_before": before.tolist(), "mask_after": mask.tolist(), "trials": trials}
+    if require_full_rank:
+        receipt["require_full_rank"] = True
     receipt["fingerprint"] = stable_hash_v294(receipt)
     return mask, receipt
