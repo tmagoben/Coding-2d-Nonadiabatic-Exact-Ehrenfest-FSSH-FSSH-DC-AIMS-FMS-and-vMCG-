@@ -14,7 +14,7 @@ from .curved_basis_adaptation_v292 import CurvedBasisSettingsV292, _evaluate_com
 from .curved_basis_adaptation_v293 import TDVPMetricErrorV293
 from .molecular_active_v306 import activate_molecular_shapes_v306, molecular_active_midpoint_step_v306
 from .molecular_hamiltonian_v301 import build_molecular_tdvp_snapshot_v301
-from .molecular_midpoint_v302 import _observables, _state_payload
+from .molecular_midpoint_v302 import MolecularMidpointSettingsV302, _observables, _state_payload
 from .molecular_pruning_v309 import prune_molecular_packet_v309
 from .pre_ml_contract_v294 import stable_hash_v294
 from .v308_basis import GRID, SCALES, MAX_CONDITION
@@ -28,8 +28,8 @@ BIRTH_LIMIT = 5e9  # headroom relative to the 1e10 metric cutoff
 CFG = CurvedBasisSettingsV292()
 
 
-def _model(case, frame):
-    q, p = CASES[case]
+def _model(case, frame, *, cases=CASES):
+    q, p = cases[case]
     moving = frame == "moving"
     state, _, _, gauge, config = analytic_soc_fixture_v307(q0=q, p0=p, moving=moving)
     return state, PreparedSOCBridgeV308(config, gauge if moving else None, GRID.x)
@@ -56,7 +56,7 @@ def _append(state, child):
                    coefficients=np.pad(state.coefficients, ((0, 1), (0, 0))))
 
 
-def _grow(state, bridge, mask, used):
+def _grow(state, bridge, mask, used, *, required_slot=None, select=None):
     """Rank whole, unseeded spinor blocks against the current active tangent."""
     grid = bridge.grid
     base = build_molecular_tdvp_snapshot_v301(state, bridge, grid, active_shape_mask=mask)
@@ -100,21 +100,29 @@ def _grow(state, bridge, mask, used):
             raise ValueError("zero-coefficient embedding changed the physical state")
         row.update(reason="not_selected", state_loss=loss, energy_jump_hartree=delta)
         choices.append((trial, row))
+    if required_slot is not None:
+        # Matched experiments prescribe the displacement, never its admissibility.
+        choices = [pair for pair in choices if pair[1]["slot"] == required_slot]
     if not choices:
         return state, dict(selected=None, trials=trials)
-    best = max(row["predicted_gain"] for _, row in choices)
-    winner, row = next(pair for pair in choices if pair[1]["predicted_gain"] >= best-1e-14)
+    if select is None:
+        best = max(row["predicted_gain"] for _, row in choices)
+        winner, row = next(pair for pair in choices if pair[1]["predicted_gain"] >= best-1e-14)
+    else:
+        # The selector may rank admitted blocks but cannot return an evolved state.
+        slot = select(choices)
+        (winner, row), = (pair for pair in choices if pair[1]["slot"] == slot)
     row["reason"] = "admitted"
     return winner, dict(selected=row["slot"], trials=trials)
 
 
-def _interval(state, bridge, meta, end, substeps):
+def _interval(state, bridge, meta, end, substeps, *, midpoint=MolecularMidpointSettingsV302()):
     steps = []
     mask = meta["active_shape_mask"]
     for target in np.linspace(state.time_au, end, substeps+1)[1:]:
         result = molecular_active_midpoint_step_v306(
             state, bridge, bridge.grid, float(target-state.time_au),
-            active_shape_mask=mask, require_full_rank=True,
+            active_shape_mask=mask, require_full_rank=True, settings=midpoint,
         )
         steps.append(result.receipt)
         state = result.after

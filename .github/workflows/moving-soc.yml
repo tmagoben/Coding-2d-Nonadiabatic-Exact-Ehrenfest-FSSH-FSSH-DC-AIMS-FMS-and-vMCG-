@@ -9,6 +9,27 @@ on:
       - "examples/166_recompute_v0309_moving_soc.py"
       - "results/v0309_moving_soc_evidence.json"
       - "tests/test_v0309_*.py"
+      - "examples/167_recompute_v0310_matched_soc.py"
+      - "results/v0310_matched_soc_evidence.json"
+      - "tests/test_v0310_*.py"
+      - "examples/168_recompute_v0311_birth_order.py"
+      - "results/v0311_birth_order_evidence.json"
+      - "tests/test_v0311_*.py"
+      - "examples/169_recompute_v0312_residual_clock.py"
+      - "results/v0312_residual_clock_evidence.json"
+      - "tests/test_v0312_*.py"
+      - "examples/170_recompute_v0313_joint.py"
+      - "results/v0313_joint_evidence.json"
+      - "tests/test_v0313_*.py"
+      - "examples/171_recompute_v0314_horizon.py"
+      - "results/v0314_horizon_evidence.json"
+      - "tests/test_v0314_*.py"
+      - "examples/172_recompute_v0315_margin.py"
+      - "results/v0315_margin_evidence.json"
+      - "tests/test_v0315_*.py"
+      - "examples/173_recompute_v0316_first.py"
+      - "results/v0316_first_evidence.json"
+      - "tests/test_v0316_*.py"
       - "requirements-pyscf-v270-linux-x86_64-py312.txt"
       - "pyproject.toml"
 
@@ -38,6 +59,20 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: Check active midpoint compatibility and moving-basis decisions
         run: python -m pytest -q tests/test_v0306_*.py tests/test_v0309_*.py
+      - name: Audit seven-packet endpoints and replay a live fork
+        run: python -m pytest -q tests/test_v0310_*.py
+      - name: Check projection identities, birth interventions and physical regressions
+        run: python -m pytest -q tests/test_v0311_*.py
+      - name: Check residual timing, replay, seven-packet and eight-packet controls
+        run: python -m pytest -q tests/test_v0312_*.py
+      - name: Check joint birth decisions, held-out SOC comparisons and candidate records
+        run: python -m pytest -q tests/test_v0313_*.py
+      - name: Verify finite-horizon previews, reverse crossover and matched controls
+        run: python -m pytest -q tests/test_v0314_*.py
+      - name: Check selective forecasts, skipped decisions and new SOC launches
+        run: python -m pytest -q tests/test_v0315_*.py
+      - name: Audit the initial forecast, equal-step control and raw trajectory pairs
+        run: python -m pytest -q tests/test_v0316_*.py
       - name: Recompute both continuations and replay every trajectory
         run: >-
           python examples/166_recompute_v0309_moving_soc.py

@@ -2,12 +2,56 @@
 
 **Current release: v0.27.0 — rotation-covariant full-correlated-width Gaussian TDVP.**
 
-**Current development is v0.30.9, a moving-basis SOC experiment.**
-Early growth to eight packets reduced the final spinor error against a
-same-grid exponential by about 82% in both initial conditions. Only the
-parent shape moved in those runs. Delaying growth activated the first child
-but left a larger error. Paired removal trials show why small state loss
-alone can be misleading.
+**Current development is v0.30.16, forecasting the first birth only.**
+The [eight-launch SOC comparison](V316_FIRST.md) concentrates 30 preview
+ticks per finalist at time zero. Later births use the instantaneous gain.
+The live trajectories matched the longer v0.30.14 policy with 26.3%
+fewer midpoint steps. The cheaper prescribed order remains the benchmark.
+See the [measurements and replay receipts](results/v0316_first_evidence.json).
+
+**The v0.30.15 study introduced selective forecasting for seven packets.**
+The [margin experiment](V315_MARGIN.md) spends 30 ticks on each of the
+two leading candidates when their instantaneous gains differ by at most
+0.125%. The rule recovered one first-birth reversal on two new launches
+and missed the other. Keep the v0.30.12 prescribed residual clock as the
+benchmark. The gap alone is an unreliable indicator of future reversals.
+
+**The v0.30.14 study introduced finite-horizon spawning.**
+The [seven-packet comparison](V314_HORIZON.md) integrates the squared TDSE
+defect for two eligible newborns. A five-tick forecast reproduced v0.30.13
+on all four launches. An exploratory longer first forecast improved the
+reverse launch slightly at higher cost. Keep the prescribed residual
+clock as the benchmark until independent launches confirm the benefit.
+
+**The v0.30.13 study introduced joint birth timing and displacement selection.**
+The [four-policy SOC experiment](V313_JOINT_SPAWNING.md) compares the strongest
+v0.30.12 schedule with online selection of a complete spinor coefficient block.
+On the residual clock the joint policy tied three launches and increased
+same-grid error by 0.345% for reversed momentum. The prescribed order remains
+the benchmark. Two new initial conditions are reserved for testing.
+
+**The v0.30.12 study introduced residual-driven timing for seven SOC packets.**
+The [adaptive timing study](V312_RESIDUAL_CLOCK.md) uses the integrated
+midpoint TDSE defect to decide when to try each new Gaussian. With the
+v0.30.11 displacement order, its main result was close to a fixed schedule
+with equal integrated packet count. With the original v0.30.9 displacement
+order truncated to seven packets, an exploratory clock beat both its
+matched schedule and the retained eight-packet benchmark in both cases.
+
+**The v0.30.11 study analysed the seven-packet SOC error.**
+The [birth-order study](V311_BIRTH_ORDER.md) separates the error outside
+the final Gaussian span from the error within it. With the same early clock
+and two moving shapes, swapping two momentum births and moving one position
+slot closer reduced same-grid spinor error by about 31% relative to v0.30.10.
+The delayed schedules still exceed the inherited accuracy threshold.
+
+**The v0.30.10 experiment matched the packet budget across schedules.**
+With the same six signed birth displacements, earlier growth reduced
+same-grid spinor error by 31% with one moving shape and 37% with two.
+Activating the first child at 0.065 helped both schedules. Both delayed
+branches exceeded the inherited spinor-error limit. The
+[matched comparison and reproduction guide](V310_MATCHED_SOC.md)
+explains why these percentages cannot partition the earlier 82% result.
 
 See [the v0.30.9 experiment, measurements and limitations](V309_MOVING_SOC.md),
 [the v0.30.8 spatial refinement study](V308_SOC_SPATIAL.md),

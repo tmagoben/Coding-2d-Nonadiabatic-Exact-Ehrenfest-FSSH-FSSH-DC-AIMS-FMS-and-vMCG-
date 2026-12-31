@@ -26,7 +26,7 @@ JOBS = tuple(product(CASES, FRAMES, POLICIES, LEVELS))
 SHAPES = ("q", "p", "width_matrices", "chirp_matrices")
 
 
-def _inspect_path(initial, meta, checkpoints, times, substeps):
+def _inspect_path(initial, meta, checkpoints, times, substeps, *, hold_shapes=False):
     """Verify state continuity, shape masks and rank before discarding microsteps."""
     steps = []
     for cp, time in zip(checkpoints, times, strict=True):
@@ -46,16 +46,17 @@ def _inspect_path(initial, meta, checkpoints, times, substeps):
         if any(initial[key][i] != previous[key][i] for key in SHAPES
                for i, active in enumerate(mask) if not active):
             raise ValueError("dormant shape moved")
-        activation = cp["activation"]
+        activation = cp["proposal" if hold_shapes else "activation"]
         if (activation["mask_before"] != mask or not activation["require_full_rank"]
                 or activation["state_fingerprint"] != stable_hash_v294(previous)):
             raise ValueError("unbound activation")
-        expected = dict(meta, active_shape_mask=activation["mask_after"],
+        after_mask = mask if hold_shapes else activation["mask_after"]
+        expected = dict(meta, active_shape_mask=after_mask,
                         packet_ages=[a+1 for a in meta["packet_ages"]])
         if cp.get("birth", {}).get("selected"):
             serial = meta["next_packet_serial"]
             expected = dict(packet_ids=[*meta["packet_ids"], f"g{serial:06d}"],
-                            active_shape_mask=[*activation["mask_after"], False],
+                            active_shape_mask=[*after_mask, False],
                             packet_ages=[*expected["packet_ages"], 0], next_packet_serial=serial+1)
             if (any(target[k][:-1] != previous[k] for k in (*SHAPES, "coefficients_real", "coefficients_imag"))
                     or any(target["coefficients_real"][-1] + target["coefficients_imag"][-1])):
