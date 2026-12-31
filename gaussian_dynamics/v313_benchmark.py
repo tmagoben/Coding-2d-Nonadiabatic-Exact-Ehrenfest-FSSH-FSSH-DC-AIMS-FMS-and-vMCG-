@@ -31,7 +31,14 @@ CONTRASTS = {
 }
 
 
-def _history(row, plan, *, cases=INITIAL, solvers=SOLVERS):
+def _incomplete_metric(row):
+    trial = row["activation"]
+    return (trial["activated"] is False and trial["reason"] == "incomplete_active_metric"
+            and 0 < trial["trial_metric_rank"] < 8*COUNT+8)
+
+
+def _history(row, plan, *, cases=INITIAL, solvers=SOLVERS, fixed_ticks=FIXED,
+             activation_check=_incomplete_metric):
     """Recompute trigger ticks, eligible argmax, vetoes and accepted identities."""
     eps, sequence = plan
     increments = row["increments"]
@@ -47,7 +54,7 @@ def _history(row, plan, *, cases=INITIAL, solvers=SOLVERS):
         if tick >= FORK or len(slots) == COUNT-1:
             break
         eta += delta
-        if tick and not (tick in FIXED if eps is None else eta > eps):
+        if tick and not (tick in fixed_ticks if eps is None else eta > eps):
             continue
         item = next(entries, None)
         if item is None or type(item["tick"]) is not int or item["tick"] != tick:
@@ -73,11 +80,9 @@ def _history(row, plan, *, cases=INITIAL, solvers=SOLVERS):
             or not _lifecycle(row, plan=(admitted, slots), times=TIMES, fork_index=FORK, arms=("parent",))):
         return None
     # Activation was audited but never applied. Verify this fixture's rejected trial.
-    trial = row["activation"]
-    if (trial["activated"] is not False or trial["reason"] != "incomplete_active_metric"
-            or not 0 < trial["trial_metric_rank"] < 8*COUNT+8):
+    if not activation_check(row):
         return None
-    return events, trial["trial_metric_rank"]
+    return events, row["activation"]["trial_metric_rank"]
 
 
 def _matched(group, plan):

@@ -60,8 +60,8 @@ def replay_joint_v313(trace):
     return rebuilt
 
 
-def _compact_joint(trace, *, solvers=SOLVERS):
-    row = _compact_clock(trace, fixed_ticks=FIXED)
+def _compact_joint(trace, *, solvers=SOLVERS, fixed_ticks=FIXED):
+    row = _compact_clock(trace, fixed_ticks=fixed_ticks)
     expected = asdict(solvers[trace["case"]])
     path = trace["prefix"][1:] + trace["tails"]["parent"]["path"]
     if any(step["settings"] != expected for cp in path for step in cp["propagations"]):

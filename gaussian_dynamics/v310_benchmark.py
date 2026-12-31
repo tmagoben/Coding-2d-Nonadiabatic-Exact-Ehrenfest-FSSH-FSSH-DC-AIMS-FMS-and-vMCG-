@@ -14,7 +14,7 @@ from .molecular_midpoint_v302 import _state_from_payload
 from .pre_ml_contract_v294 import stable_hash_v294
 from .v306_benchmark import _sealed
 from .v308_basis import GRID, MAX_CONDITION
-from .v308_reference import CASES, COMMON, REFERENCE_STEPS, T, fd, norm, sine_split, triplet
+from .v308_reference import CASES, COMMON, REFERENCE_STEPS, T, _shape_kwargs, fd, norm, sine_split, triplet
 from .v308_spatial import FRAMES, physical_field_v308
 from .v309_benchmark import LEVELS, SHAPES, _diagnostics, _inspect_path
 from .v309_moving import BIRTH_LIMIT, CFG, TIMES
@@ -153,7 +153,7 @@ def _fixed_history(group, plan):
 
 
 def _audit_pairs(rows, jobs, plans, *, projection=None, history_check=_fixed_history, arms=ARMS,
-                 cases=CASES):
+                 cases=CASES, shapes=None):
     """Use identical physical oracles and numerical limits for every paired study."""
     if [(r["case"], r["frame"], r["timing"], r["substeps"]) for r in rows] != list(jobs):
         raise ValueError("incomplete or unordered matched campaign")
@@ -163,8 +163,9 @@ def _audit_pairs(rows, jobs, plans, *, projection=None, history_check=_fixed_his
     gauge = analytic_soc_fixture_v307()[3]
     measurements = {}
     for case, (q, p) in cases.items():
-        exact = fd(GRID, q, p)
-        sine = sine_split(COMMON, q, p, REFERENCE_STEPS)
+        shape = _shape_kwargs(shapes, case)
+        exact = fd(GRID, q, p, **shape)
+        sine = sine_split(COMMON, q, p, REFERENCE_STEPS, **shape)
         fields, endpoints, checks = {}, {}, {}
         for row in rows:
             if row["case"] != case:

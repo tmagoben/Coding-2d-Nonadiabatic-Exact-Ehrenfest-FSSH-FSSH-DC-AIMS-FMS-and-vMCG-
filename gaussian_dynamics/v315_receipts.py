@@ -2,7 +2,7 @@
 from .v306_benchmark import _sealed
 from .v310_benchmark import _record_pair, _run_pairs
 from .v312_clock import ORIGINAL
-from .v313_benchmark import _history
+from .v313_benchmark import _history, _incomplete_metric
 from .v313_candidates import validate_trials_v313
 from .v313_joint import EPSILON, INITIAL, _compact_joint
 from .v314_receipts import _compact_previews, _preview_winner
@@ -17,7 +17,7 @@ def decisions_v315(row, *, screen=screen_v315):
             for e in row["attempts"] if e["attempt"]["selected"] is not None]
 
 
-def _audit_history(row, screen, cases, solvers):
+def _audit_history(row, screen, cases, solvers, activation_check):
     policy = row["timing"]
     old_control = row["case"] in INITIAL and policy in ("joint", "original_residual")
     if not old_control and not isinstance(row.get("forecasts"), list):
@@ -28,7 +28,7 @@ def _audit_history(row, screen, cases, solvers):
     # prescribed arm can veto even if alternatives survive. The other arms
     # must explain their accepted sequence by local scores or preview actions.
     sequence = ORIGINAL if policy == "original_residual" else [b["winner"]["slot"] for b in row["births"]]
-    history = _history(row, (EPSILON, sequence), cases=cases, solvers=solvers)
+    history = _history(row, (EPSILON, sequence), cases=cases, solvers=solvers, activation_check=activation_check)
     if history is None:
         return None
     if policy != "original_residual" and row["vetoes"]:
@@ -58,9 +58,10 @@ def _audit_history(row, screen, cases, solvers):
     return history, signatures
 
 
-def margin_history_v315(row, *, screen=screen_v315, cases=CASES, solvers=SETTINGS):
+def margin_history_v315(row, *, screen=screen_v315, cases=CASES, solvers=SETTINGS,
+                        activation_check=_incomplete_metric):
     try:
-        return _audit_history(row, screen, cases, solvers)
+        return _audit_history(row, screen, cases, solvers, activation_check)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError, OverflowError):
         return None
 

@@ -57,12 +57,26 @@ def potential(x, soc=True):
     return v
 
 
-def initial(x, q, p):
+def _shape_kwargs(shapes, case):
+    """Look up the prescribed launch independently of the propagated packets."""
+    if shapes is None:
+        return {}
+    if case not in shapes:
+        raise ValueError(f"missing reference shape for {case}")
+    width, chirp = shapes[case]
+    return dict(width=width, chirp=chirp)
+
+
+def initial(x, q, p, *, width=1.1, chirp=.08):
+    """Sample a continuum-normalized singlet with density variance 1/(2*width)."""
+    if (any(isinstance(a, bool) or not isinstance(a, (int, float, np.integer, np.floating))
+            or not np.isfinite(a) for a in (width, chirp)) or width <= 0):
+        raise ValueError("expected a finite positive width and finite real chirp")
     z = np.asarray(x, float) - q
     if z.ndim != 1 or not np.all(np.isfinite(z)) or not np.isfinite(p):
         raise ValueError("expected finite initial conditions and nodes")
     field = np.zeros((len(z), 4), complex)
-    field[:, 0] = (1.1/np.pi)**.25 * np.exp(-.5*(1.1-1j*.08)*z*z + 1j*p*z)
+    field[:, 0] = (width/np.pi)**.25 * np.exp(-.5*(width-1j*chirp)*z*z + 1j*p*z)
     return field
 
 
@@ -84,13 +98,13 @@ def triplet(f, h):
     return float(h*np.sum(np.abs(np.asarray(f)[:, 1:])**2)/total**2)
 
 
-def fd(grid, q, p, soc=True):
+def fd(grid, q, p, soc=True, *, width=1.1, chirp=.08):
     """Exponential propagation of the complete finite-difference operator."""
-    psi = initial(grid.x, q, p)
+    psi = initial(grid.x, q, p, width=width, chirp=chirp)
     return expm_multiply(-1j*T*hamiltonian(grid, soc), psi.ravel()).reshape(-1, 4)
 
 
-def sine_split(grid, q, p, steps, soc=True):
+def sine_split(grid, q, p, steps, soc=True, *, width=1.1, chirp=.08):
     """Strang splitting with the spectral kinetic energy in the DST-I basis."""
     if isinstance(steps, bool) or not isinstance(steps, (int, np.integer)) or steps < 1:
         raise ValueError("positive integer steps required")
@@ -99,7 +113,7 @@ def sine_split(grid, q, p, steps, soc=True):
     half = (u * np.exp(-.5j*dt*energies)[:, None, :]) @ u.conj().transpose(0, 2, 1)
     k = np.pi*np.arange(1, len(x)+1)/(2*grid.L)
     phase = np.exp(-1j*dt*k*k/(2*MASS))[:, None]
-    f = initial(x, q, p)
+    f = initial(x, q, p, width=width, chirp=chirp)
     for _ in range(steps):
         f = np.einsum("nij,nj->ni", half, f)
         f = idst(phase * dst(f, type=1, axis=0, norm="ortho"), type=1, axis=0, norm="ortho")

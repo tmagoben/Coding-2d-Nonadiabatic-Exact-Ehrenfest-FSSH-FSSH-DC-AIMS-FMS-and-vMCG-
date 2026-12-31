@@ -69,6 +69,11 @@ def compare_state_v316(a, b):
     cross_run = (a["timing"] == FIRST) != (b["timing"] == FIRST)
     if a["case"] not in INHERITED or not cross_run:
         return _exact_state(a, b)
+    return equivalent_state(a, b)
+
+
+def equivalent_state(a, b):
+    """Compare archived and fresh live states in their common physical frame."""
     x, y = (row["arms"]["parent"] for row in (a, b))
     return (x["ids"] == y["ids"] and x["mask"] == y["mask"] and a["masks"] == b["masks"]
             and a["diagnostics"]["microsteps"] == b["diagnostics"]["microsteps"]

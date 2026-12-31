@@ -52,7 +52,8 @@ def _exact_state(a, b):
     return all(a[k] == b[k] for k in ("fork", "arms", "diagnostics", "increments", "masks"))
 
 
-def _compare_paths(case, lookup, result, gates, arms, screen, compare_first, compare_state):
+def _compare_paths(case, lookup, result, gates, arms, screen, compare_first, compare_state,
+                   require_equal_exposure):
     consistent = matched = True
     first = {}
     for frame, n in product(FRAMES, LEVELS):
@@ -69,17 +70,21 @@ def _compare_paths(case, lookup, result, gates, arms, screen, compare_first, com
                        for d in decisions.values())
     result["first_comparison"] = first
     gates[f"{case}/identical_actions"] = consistent
-    gates[f"{case}/matched_packet_time"] = matched
+    if require_equal_exposure:
+        gates[f"{case}/matched_packet_time"] = matched
+    else:
+        result["matched_packet_time"] = matched
     gates[f"{case}/common_first_search"] = all(t["consistent"] for t in first.values())
     gates[f"{case}/first_crossover"] = len({tuple(t["switches"]) for t in first.values()}) == 1
 
 
 def _audit_forecasts(rows, controls, jobs, *, cases, arms, match, preview_policies, screen,
-                     compare_first=first_comparison_v315, compare_state=_exact_state):
+                     compare_first=first_comparison_v315, compare_state=_exact_state,
+                     shapes=None, require_equal_exposure=True):
     """Use the same reference solvers and numerical limits for every allocation policy."""
     combined = rows + controls
     data, gates = _audit_pairs(combined, jobs, {k: k for k in arms}, projection=projection_errors_v311,
-                               history_check=match, arms=("parent",), cases=cases)
+                               history_check=match, arms=("parent",), cases=cases, shapes=shapes)
     lookup = dict(zip(jobs, combined, strict=True))
     operators = {r["frame"]: r["operator"] for r in controls}
     gates["same_operators"] = all(r["operator"] == operators[r["frame"]] for r in combined)
@@ -94,7 +99,7 @@ def _audit_forecasts(rows, controls, jobs, *, cases, arms, match, preview_polici
             gates[f"{case}/{name}/parent:projection"] = _component_checks(result["endpoints"], name, "parent")
         if not all(gates[f"{case}/{name}:matched_history"] for name in arms):
             continue
-        result["refined_sine"] = _refined_sine(case, lookup, result, cases=cases, plans=arms)
+        result["refined_sine"] = _refined_sine(case, lookup, result, cases=cases, plans=arms, shapes=shapes)
         gates[f"{case}/refined_sine"] = all(e < 5e-4 for test in result["refined_sine"]
                                            for e in test["errors"].values())
         for name in preview_policies:
@@ -103,7 +108,8 @@ def _audit_forecasts(rows, controls, jobs, *, cases, arms, match, preview_polici
             result["preview_gauge"][name] = pairs
             gates[f"{case}/{name}:preview_gauge"] = all(
                 p["per_five_ticks"] <= 1e-14 and p["physical_gap"] < 1e-6 for p in pairs)
-        _compare_paths(case, lookup, result, gates, arms, screen, compare_first, compare_state)
+        _compare_paths(case, lookup, result, gates, arms, screen, compare_first, compare_state,
+                       require_equal_exposure)
     return data, gates
 
 

@@ -28,10 +28,17 @@ BIRTH_LIMIT = 5e9  # headroom relative to the 1e10 metric cutoff
 CFG = CurvedBasisSettingsV292()
 
 
-def _model(case, frame, *, cases=CASES):
+def _model(case, frame, *, cases=CASES, shape=None):
     q, p = cases[case]
     moving = frame == "moving"
     state, _, _, gauge, config = analytic_soc_fixture_v307(q0=q, p0=p, moving=moving)
+    if shape is not None:
+        width, chirp = shape
+        if (any(isinstance(v, bool) or not isinstance(v, (int, float, np.integer, np.floating))
+                or not np.isfinite(v) for v in shape) or width <= 0):
+            raise ValueError("invalid initial Gaussian shape")
+        state = replace(state, width_matrices=np.array([[[width]]]),
+                        chirp_matrices=np.array([[[chirp]]]))
     return state, PreparedSOCBridgeV308(config, gauge if moving else None, GRID.x)
 
 

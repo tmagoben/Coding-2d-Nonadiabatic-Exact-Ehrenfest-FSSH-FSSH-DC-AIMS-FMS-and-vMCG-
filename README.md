@@ -2,7 +2,16 @@
 
 **Current release: v0.27.0 — rotation-covariant full-correlated-width Gaussian TDVP.**
 
-**Current development is v0.30.16, forecasting the first birth only.**
+**Current development is v0.30.17, testing a prescribed first momentum offset.**
+The [14-launch experiment](V317_SEED.md) removes both 30-tick forecasts
+while retaining the seven-packet limit and greedy later births. It saves
+42.9% of midpoint steps and reproduces the first choice on all eight old
+launches and four of six new ones. Changing the initial width or chirp
+exposes two exceptions. A timing control and reference refinement explain
+why the chirped case needs both physical comparisons.
+See the [measurements and replay receipts](results/v0317_seed_evidence.json).
+
+**The v0.30.16 study forecast the first birth only.**
 The [eight-launch SOC comparison](V316_FIRST.md) concentrates 30 preview
 ticks per finalist at time zero. Later births use the instantaneous gain.
 The live trajectories matched the longer v0.30.14 policy with 26.3%

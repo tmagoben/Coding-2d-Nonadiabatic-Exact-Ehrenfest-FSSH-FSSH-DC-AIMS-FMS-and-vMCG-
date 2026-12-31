@@ -10,7 +10,7 @@ import scipy
 from .analytic_soc_bridge_v307 import analytic_soc_fixture_v307
 from .molecular_midpoint_v302 import _state_from_payload
 from .v308_basis import GRID
-from .v308_reference import COMMON, REFERENCE_STEPS, Grid, norm, sine_split
+from .v308_reference import COMMON, REFERENCE_STEPS, Grid, _shape_kwargs, norm, sine_split
 from .v308_spatial import FRAMES, physical_field_v308
 from .v309_benchmark import LEVELS
 from .v310_benchmark import _audit_pairs, _run_pairs
@@ -89,7 +89,7 @@ def _reductions(result, policy):
     return effects
 
 
-def _refined_sine(case, lookup, result, *, cases=INITIAL, plans=PLANS_314):
+def _refined_sine(case, lookup, result, *, cases=INITIAL, plans=PLANS_314, shapes=None):
     """Perturb only the reference. No change to propagation, ranking or clock."""
     n = max(LEVELS)
     key = f"fixed-{n}"
@@ -97,8 +97,9 @@ def _refined_sine(case, lookup, result, *, cases=INITIAL, plans=PLANS_314):
     states = {name: _state_from_payload(lookup[case, "fixed", name, n]["arms"]["parent"]["state"])
               for name in plans}
     tests = []
+    shape = _shape_kwargs(shapes, case)
     for grid in (COMMON, fine):
-        reference = sine_split(grid, *cases[case], 2*REFERENCE_STEPS)
+        reference = sine_split(grid, *cases[case], 2*REFERENCE_STEPS, **shape)
         errors = {k: norm(physical_field_v308(v, grid.x, None) - reference, grid.h)
                   for k, v in states.items()}
         changes = {k: errors[k] - result["endpoints"][key][k]["parent"]["sine_error"] for k in errors}

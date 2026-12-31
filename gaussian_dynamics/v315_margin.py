@@ -59,12 +59,17 @@ def margin_run_v315(case, frame, timing, substeps):
                          schema=TRACE_SCHEMA, screen=screen_v315)
 
 
-def _forecast_run(case, frame, timing, substeps, *, cases, solvers, schema, screen):
-    state, bridge = _model(case, frame, cases=cases)
+def _forecast_run(case, frame, timing, substeps, *, cases, solvers, schema, screen, shape=None,
+                  first_slot=None):
+    state, bridge = _model(case, frame, cases=cases, shape=shape)
     settings = solvers[case]
     forecasts = []
 
     def grow(parent, model, mask, used, *, required_slot):
+        if first_slot is not None and parent.time_au == 0:
+            # Restrict the choice only after all twelve blocks have faced the same guards.
+            return _grow(parent, model, mask, used, required_slot=first_slot)
+
         def select(choices):
             tick = TIMES.index(parent.time_au)
             decision = screen(timing, tick, [r for _, r in choices])
@@ -88,6 +93,8 @@ def _forecast_run(case, frame, timing, substeps, *, cases, solvers, schema, scre
                  initial=list(cases[case]), epsilon=EPSILON, operator=bridge.grid.fingerprint,
                  cutoff=CUTOFF if timing == SELECTIVE else None, prefix=prefix, tails=tails,
                  forecasts=forecasts)
+    if shape is not None:
+        trace["shape"] = list(shape)
     trace["fingerprint"] = stable_hash_v294(trace)
     return trace
 

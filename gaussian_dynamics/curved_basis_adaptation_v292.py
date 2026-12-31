@@ -247,7 +247,16 @@ def _svd_real_solve(matrix, rhs, *, rel=1e-10, abs_cut=1e-12, max_cond=1e10, nul
     b = np.asarray(rhs, dtype=float)
     if a.ndim != 2 or a.shape[0] != a.shape[1] or b.shape != (a.shape[0],):
         raise ValueError("invalid real SVD system")
-    u, s, vh = np.linalg.svd(0.5*(a+a.T), full_matrices=True)
+    symmetric = 0.5*(a+a.T)
+    if not np.all(np.isfinite(symmetric)) or not np.all(np.isfinite(b)):
+        raise ValueError("non-finite real SVD system")
+    try:
+        u, s, vh = np.linalg.svd(symmetric, full_matrices=True)
+    except np.linalg.LinAlgError:
+        # Divide-and-conquer can fail on a finite, full-rank TDVP metric.
+        # Retry the same matrix with QR iteration and the same acceptance tests.
+        from scipy.linalg import svd
+        u, s, vh = svd(symmetric, full_matrices=True, lapack_driver="gesvd")
     cutoff = max(abs_cut, rel*(float(s[0]) if len(s) else 0.0))
     keep = s > cutoff
     rank = int(np.count_nonzero(keep))
